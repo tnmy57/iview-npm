@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 const fs = require("fs");
 const path = require("path");
-const { AGENTS, install, uninstall, skillText } = require("../lib/agents");
+const { AGENTS, install, uninstall, isInstalled, skillText } = require("../lib/agents");
 const { analyze, toMarkdown } = require("../lib/snapshot");
 
 const [cmd, ...rest] = process.argv.slice(2);
@@ -13,7 +13,7 @@ const flag = (n) => {
 function pickAgents() {
   const a = flag("--agent") || "all";
   if (a === "all") return Object.keys(AGENTS);
-  if (!AGENTS[a]) {
+  if (!Object.hasOwn(AGENTS, a)) {
     console.error(`Unknown agent "${a}". Use: ${Object.keys(AGENTS).join(", ")}, all`);
     process.exit(1);
   }
@@ -34,7 +34,8 @@ function help() {
   console.log(`interview-prep - AI-agent skill for interview prep notes
 
 Usage:
-  interview-prep install [--agent claude|codex|gemini|all]   Install the skill globally (once)
+  interview-prep install [--agent claude|codex|gemini|antigravity|all]
+                                                             Install the skill or command for your user
   interview-prep uninstall [--agent ...]                     Remove it
   interview-prep init                                        In a repo: create interview/, update .gitignore, write snapshot
   interview-prep status                                      Show where the skill is installed
@@ -44,8 +45,14 @@ Then open your AI agent in the repo and say: "prepare interview materials".`);
 
 switch (cmd) {
   case "install":
-    for (const a of pickAgents()) console.log(`✔ ${a}: ${install(a)}`);
-    console.log('\nDone. In any repo, tell your agent: "prepare interview materials".');
+    for (const a of pickAgents()) {
+      try {
+        console.log(`✔ ${a}: ${install(a)} (use ${AGENTS[a].invoke} in a new session)`);
+      } catch (error) {
+        console.error(`✗ ${a}: ${error.message}`);
+        process.exitCode = 1;
+      }
+    }
     break;
 
   case "uninstall":
@@ -67,10 +74,9 @@ switch (cmd) {
   }
 
   case "status":
-    for (const [name, a] of Object.entries(AGENTS)) {
-      const p = a.type === "skill" ? path.join(a.dir, "SKILL.md") : a.file;
-      const ok = fs.existsSync(p) && (a.type === "skill" || fs.readFileSync(p, "utf8").includes("interview-prep-skill:start"));
-      console.log(`${ok ? "✔" : "✗"} ${name}`);
+    for (const name of pickAgents()) {
+      const { file, invoke } = AGENTS[name];
+      console.log(`${isInstalled(name) ? "✔" : "✗"} ${name}: ${invoke} (${file})`);
     }
     break;
 
