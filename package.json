@@ -1,0 +1,12 @@
+{
+  "name": "interview-prep-skill",
+  "version": "0.1.0",
+  "description": "A global skill for AI coding agents: analyze any repo and generate gitignored, depth-aware interview prep notes.",
+  "bin": { "interview-prep": "bin/cli.js" },
+  "files": ["bin", "lib", "skill", "README.md", "LICENSE"],
+  "engines": { "node": ">=18" },
+  "keywords": ["interview", "ai-agent", "skill", "claude-code", "codex", "gemini", "cli"],
+  "license": "MIT",
+  "author": "Tanmoy Das",
+  "type": "commonjs"
+}
